@@ -365,10 +365,65 @@ function loadRoutines() {
   ({ routines, weekly, plan } = fromLegacy(old || DEFAULT_ROUTINE, oldSwaps));
   if (old || oldSwaps) { saveRoutines(); savePlan(); }
 }
+// Rutinas que se agregan después (Día 1, 2, 3 de Pablo, 2026-12-16). Se suman una sola vez a las que ya
+// tiene cada uno, sin tocar las existentes; si después las borra, no vuelven. Los ejercicios con el mismo
+// nombre que uno de antes usan su mismo id, así conservan el historial y los pesos anteriores.
+const EXTRA_ROUTINES = [
+  { id: "dia1", name: "Día 1", exercises: [
+    {"id": "pecho-banco-inclinado-con-barra", "zone": "Pecho", "name": "Banco inclinado con barra"},
+    {"id": "pecho-peck-deck", "zone": "Pecho", "name": "Peck deck"},
+    {"id": "espalda-remo-en-t", "zone": "Espalda", "name": "Remo en T"},
+    {"id": "espalda-jalon-amplio", "zone": "Espalda", "name": "Jalón amplio"},
+    {"id": "triceps-mancuerna-para-atras", "zone": "Tríceps", "name": "Mancuerna para atrás"},
+    {"id": "piernas-camilla-de-posteriores", "zone": "Piernas", "name": "Camilla de posteriores"},
+    {"id": "piernas-gemelos", "zone": "Piernas", "name": "Gemelos"},
+    {"id": "hombros-press-con-mancuerna-o-maquina", "zone": "Hombros", "name": "Press con mancuerna o máquina"},
+    {"id": "biceps-biceps-21-con-barra", "zone": "Bíceps", "name": "Bíceps 21 con barra"},
+    {"id": "triceps-triceps-en-polea", "zone": "Tríceps", "name": "Tríceps en polea"},
+  ]},
+  { id: "dia2", name: "Día 2", exercises: [
+    {"id": "pecho-banco-plano", "zone": "Pecho", "name": "Banco plano"},
+    {"id": "pecho-aperturas-con-mancuerna", "zone": "Pecho", "name": "Aperturas con mancuerna"},
+    {"id": "espalda-remo-en-polea", "zone": "Espalda", "name": "Remo en polea"},
+    {"id": "espalda-serrucho-con-mancuerna", "zone": "Espalda", "name": "Serrucho con mancuerna"},
+    {"id": "piernas-peso-muerto-con-barra-o-banco-de-aductores", "zone": "Piernas", "name": "Peso muerto con barra o banco de aductores"},
+    {"id": "piernas-prensa", "zone": "Piernas", "name": "Prensa"},
+    {"id": "hombros-press-con-mancuerna-o-maquina", "zone": "Hombros", "name": "Press con mancuerna o máquina"},
+    {"id": "hombros-vuelos-laterales", "zone": "Hombros", "name": "Vuelos laterales"},
+    {"id": "biceps-martillo-con-barra", "zone": "Bíceps", "name": "Martillo con barra"},
+    {"id": "triceps-fondos", "zone": "Tríceps", "name": "Fondos"},
+  ]},
+  { id: "dia3", name: "Día 3", exercises: [
+    {"id": "pecho-flexiones", "zone": "Pecho", "name": "Flexiones"},
+    {"id": "espalda-pull-over-con-mancuerna", "zone": "Espalda", "name": "Pull over con mancuerna"},
+    {"id": "espalda-serrato", "zone": "Espalda", "name": "Serrato"},
+    {"id": "piernas-banco-de-cuadriceps", "zone": "Piernas", "name": "Banco de cuádriceps"},
+    {"id": "piernas-estocadas-con-peso", "zone": "Piernas", "name": "Estocadas con peso"},
+    {"id": "hombros-vuelos-posteriores-en-polea", "zone": "Hombros", "name": "Vuelos posteriores en polea"},
+    {"id": "hombros-vuelos-frontales", "zone": "Hombros", "name": "Vuelos frontales"},
+    {"id": "biceps-biceps-con-mancuerna", "zone": "Bíceps", "name": "Bíceps con mancuerna"},
+    {"id": "biceps-barra-en-banco-scott", "zone": "Bíceps", "name": "Barra en banco Scott"},
+    {"id": "triceps-triceps-en-polea-unilateral", "zone": "Tríceps", "name": "Tríceps en polea unilateral"},
+  ]},
+];
+const EXTRAS_KEY = "rutina-rutinas-agregadas-v1";
+function addExtraRoutines() {
+  let added = [];
+  try { added = JSON.parse(localStorage.getItem(EXTRAS_KEY)) || []; } catch (e) { added = []; }
+  const todo = EXTRA_ROUTINES.filter(x => !added.includes(x.id));
+  if (!todo.length) return;
+  todo.forEach(x => {
+    if (!routineById(x.id)) routines.push({ id: x.id, name: x.name, exercises: x.exercises.map(ex => ({ ...ex })) });
+    added.push(x.id);
+  });
+  saveRoutines(); if (!localStorage.getItem(PLAN_KEY)) savePlan();
+  try { localStorage.setItem(EXTRAS_KEY, JSON.stringify(added)); } catch (e) {}
+}
 const saveRoutines = () => { try { localStorage.setItem(ROUTINES_KEY, JSON.stringify({ routines, weekly })); } catch (e) {} };
 const savePlan = () => { try { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); } catch (e) {} };
 const routineById = id => routines.find(r => r.id === id);
 loadRoutines();
+addExtraRoutines();
 // 4 series con peso progresivo (los colores de disco van de más liviano a más pesado); reps habituales 12-10-10-8
 const SERIES = [
   { reps: 12, plate: "p1" }, { reps: 10, plate: "p2" },
